@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WARDROBE — Your Digital Closet</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Mono:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0e0d0b;
+    --cream: #f5f0e8;
+    --warm: #e8e0d0;
+    --accent: #c4a882;
+    --rust: #8b4513;
+    --slate: #2a2825;
+    --muted: #6b6560;
+    --tag-green: #2d4a3e;
+    --tag-blue: #1e3a5f;
+    --tag-red: #5c1f1f;
+    --tag-amber: #5c3d0a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--ink);
+    color: var(--cream);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.6;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 2.5rem 3rem 1.5rem;
+    border-bottom: 1px solid rgba(196,168,130,0.2);
+    position: relative;
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 3.5rem;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--cream) 60%, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .logo-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-top: 0.25rem;
+  }
+
+  .header-meta {
+    text-align: right;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .header-meta span {
+    display: block;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.9rem;
+    font-style: italic;
+    color: var(--accent);
+    letter-spacing: 0;
+    text-transform: none;
+    margin-top: 0.2rem;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .app {
+    display: grid;
+    grid-template-columns: 280px 1fr 320px;
+    min-height: calc(100vh - 100px);
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    border-right: 1px solid rgba(196,168,130,0.15);
+    padding: 2rem 1.5rem;
+  }
+
+  .sidebar-section {
+    margin-bottom: 2.5rem;
+  }
+
+  .sidebar-label {
+    font-size: 0.55rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .sidebar-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(196,168,130,0.2);
+  }
+
+  .category-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--warm);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s ease;
+    margin-bottom: 0.3rem;
+  }
+
+  .category-btn:hover, .category-btn.active {
+    background: rgba(196,168,130,0.08);
+    border-color: rgba(196,168,130,0.2);
+    color: var(--cream);
+  }
+
+  .category-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .cat-count {
+    font-size: 0.6rem;
+    color: var(--muted);
+    background: rgba(255,255,255,0.05);
+    padding: 0.1rem 0.4rem;
+    border-radius: 20px;
+  }
+
+  .category-btn.active .cat-count {
+    background: rgba(196,168,130,0.15);
+    color: var(--accent);
+  }
+
+  /* COLOR FILTER */
+  .color-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+  }
+
+  .color-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .color-dot:hover, .color-dot.selected {
+    transform: scale(1.15);
+    border-color: var(--accent);
+  }
+
+  .color-dot::after {
+    content: '✓';
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.55rem;
+    color: white;
+    opacity: 0;
+    transition: 0.2s;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+  }
+
+  .color-dot.selected::after { opacity: 1; }
+
+  /* SEASON FILTER */
+  .season-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+  }
+
+  .season-btn {
+    padding: 0.4rem;
+    background: transparent;
+    border: 1px solid rgba(196,168,130,0.15);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+
+  .season-btn:hover, .season-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(196,168,130,0.06);
+  }
+
+  /* STATS */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+
+  .stat-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(196,168,130,0.1);
+    padding: 0.75rem;
+    border-radius: 2px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--accent);
+    display: block;
+  }
+
+  .stat-label {
+    font-size: 0.5rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 0.2rem;
+  }
+
+  /* ── MAIN GRID ── */
+  .main {
+    padding: 2rem;
+    overflow-y: auto;
+  }
+
+  .main-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+  }
+
+  .toolbar-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem;
+    font-style: italic;
+    color: var(--cream);
+  }
+
+  .toolbar-title span {
+    font-style: normal;
+    font-size: 0.6rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-left: 0.75rem;
+  }
+
+  .toolbar-actions {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .btn-primary {
+    padding: 0.5rem 1.2rem;
+    background: var(--accent);
+    color: var(--ink);
+    border: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 1px;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+
+  .btn-primary:hover {
+    background: var(--cream);
+    transform: translateY(-1px);
+  }
+
+  .btn-ghost {
+    padding: 0.5rem 1rem;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid rgba(196,168,130,0.2);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 1px;
+    transition: all 0.2s;
+  }
+
+  .btn-ghost:hover {
+    color: var(--cream);
+    border-color: var(--accent);
+  }
+
+  /* CLOSET GRID */
+  .closet-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 1px;
+    background: rgba(196,168,130,0.08);
+  }
+
+  .item-card {
+    background: var(--ink);
+    position: relative;
+    cursor: pointer;
+    overflow: hidden;
+    transition: all 0.25s ease;
+    aspect-ratio: 3/4;
+  }
+
+  .item-card:hover {
+    z-index: 2;
+    transform: scale(1.02);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+  }
+
+  .item-card.selected {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .item-card.selected::after {
+    content: '✓';
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 22px;
+    height: 22px;
+    background: var(--accent);
+    color: var(--ink);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: bold;
+    z-index: 3;
+  }
+
+  .item-visual {
+    width: 100%;
+    height: 75%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .item-visual::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 40%, rgba(255,255,255,0.03) 0%, transparent 70%);
+  }
+
+  .item-info {
+    padding: 0.6rem 0.75rem 0.75rem;
+    height: 25%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-top: 1px solid rgba(196,168,130,0.08);
+  }
+
+  .item-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.85rem;
+    color: var(--cream);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.2;
+  }
+
+  .item-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0.25rem;
+  }
+
+  .item-color-swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .item-tag {
+    font-size: 0.5rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.15rem 0.4rem;
+    border-radius: 1px;
+  }
+
+  .item-worn {
+    font-size: 0.52rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ADD ITEM CARD */
+  .add-card {
+    background: transparent;
+    border: 1px dashed rgba(196,168,130,0.2);
+    aspect-ratio: 3/4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    gap: 0.5rem;
+  }
+
+  .add-card:hover {
+    border-color: var(--accent);
+    background: rgba(196,168,130,0.03);
+  }
+
+  .add-card-icon {
+    font-size: 1.5rem;
+    opacity: 0.3;
+  }
+
+  .add-card-text {
+    font-size: 0.55rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ── RIGHT PANEL ── */
+  .panel {
+    border-left: 1px solid rgba(196,168,130,0.15);
+    padding: 2rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .panel-section-title {
+    font-size: 0.55rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .panel-section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(196,168,130,0.2);
+  }
+
+  /* OUTFIT BUILDER */
+  .outfit-slots {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .outfit-slot {
+    border: 1px dashed rgba(196,168,130,0.2);
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 2px;
+    font-size: 1.4rem;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.2s;
+    cursor: pointer;
+    background: rgba(255,255,255,0.02);
+  }
+
+  .outfit-slot:hover {
+    border-color: var(--accent);
+    background: rgba(196,168,130,0.04);
+  }
+
+  .outfit-slot.filled {
+    border-style: solid;
+    border-color: rgba(196,168,130,0.3);
+  }
+
+  .slot-label {
+    font-size: 0.48rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 0.3rem;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .slot-remove {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 14px;
+    height: 14px;
+    background: rgba(196,168,130,0.2);
+    border-radius: 50%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.5rem;
+    color: var(--accent);
+    cursor: pointer;
+    z-index: 2;
+  }
+
+  .outfit-slot.filled:hover .slot-remove {
+    display: flex;
+  }
+
+  .outfit-name-row {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  .outfit-name-input {
+    flex: 1;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(196,168,130,0.15);
+    color: var(--cream);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.85rem;
+    font-style: italic;
+    padding: 0.4rem 0.6rem;
+    border-radius: 1px;
+    outline: none;
+  }
+
+  .outfit-name-input:focus {
+    border-color: var(--accent);
+  }
+
+  .outfit-name-input::placeholder {
+    color: var(--muted);
+  }
+
+  /* SAVED OUTFITS */
+  .saved-outfits {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .outfit-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(196,168,130,0.1);
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .outfit-pill:hover {
+    border-color: var(--accent);
+    background: rgba(196,168,130,0.05);
+  }
+
+  .outfit-pill-emojis {
+    font-size: 1rem;
+    display: flex;
+    gap: 2px;
+  }
+
+  .outfit-pill-info {
+    flex: 1;
+  }
+
+  .outfit-pill-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 0.8rem;
+    color: var(--cream);
+    display: block;
+  }
+
+  .outfit-pill-meta {
+    font-size: 0.5rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-overlay.open {
+    display: flex;
+    animation: fadeIn 0.2s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .modal {
+    background: #181613;
+    border: 1px solid rgba(196,168,130,0.25);
+    width: 480px;
+    max-width: 90vw;
+    padding: 2rem;
+    border-radius: 2px;
+    animation: slideUp 0.25s ease;
+    position: relative;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--cream);
+    margin-bottom: 1.5rem;
+  }
+
+  .form-row {
+    margin-bottom: 1rem;
+  }
+
+  .form-label {
+    display: block;
+    font-size: 0.55rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.4rem;
+  }
+
+  .form-input, .form-select {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(196,168,130,0.2);
+    color: var(--cream);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 1px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .form-input:focus, .form-select:focus {
+    border-color: var(--accent);
+  }
+
+  .form-select option {
+    background: #181613;
+  }
+
+  .emoji-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.4rem;
+  }
+
+  .emoji-option {
+    width: 36px;
+    height: 36px;
+    border: 1px solid rgba(196,168,130,0.15);
+    background: transparent;
+    border-radius: 2px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+
+  .emoji-option:hover, .emoji-option.selected {
+    border-color: var(--accent);
+    background: rgba(196,168,130,0.1);
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+    margin-top: 1.5rem;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 1.2rem;
+    cursor: pointer;
+    padding: 0.2rem;
+    line-height: 1;
+    transition: color 0.2s;
+  }
+
+  .modal-close:hover { color: var(--cream); }
+
+  /* COLOR PICKER IN MODAL */
+  .color-options {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: 0.4rem;
+  }
+
+  .color-option {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.15s;
+  }
+
+  .color-option:hover, .color-option.selected {
+    border-color: var(--accent);
+    transform: scale(1.1);
+  }
+
+  /* TAG OPTIONS */
+  .tag-options {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-top: 0.4rem;
+  }
+
+  .tag-option {
+    padding: 0.25rem 0.6rem;
+    border-radius: 1px;
+    font-size: 0.55rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .tag-option:hover, .tag-option.selected {
+    border-color: currentColor;
+    opacity: 1 !important;
+  }
+
+  .tag-option:not(.selected) {
+    opacity: 0.5;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: var(--accent);
+    color: var(--ink);
+    padding: 0.7rem 1.2rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    border-radius: 1px;
+    z-index: 999;
+    transform: translateY(100px);
+    transition: transform 0.3s ease;
+  }
+
+  .toast.show {
+    transform: translateY(0);
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar, .panel { display: none; }
+    .main { padding: 1rem; }
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(196,168,130,0.2); border-radius: 2px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">WARDROBE</div>
+    <div class="logo-sub">— Your Digital Closet —</div>
+  </div>
+  <div class="header-meta">
+    <div>Spring / Summer 2026</div>
+    <span>Dress with intention.</span>
+  </div>
+</header>
+
+<div class="app">
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Category</div>
+      <button class="category-btn active" onclick="filterCategory('all', this)">
+        All Pieces <span class="cat-count" id="count-all">0</span>
+      </button>
+      <button class="category-btn" onclick="filterCategory('tops', this)">
+        Tops <span class="cat-count" id="count-tops">0</span>
+      </button>
+      <button class="category-btn" onclick="filterCategory('bottoms', this)">
+        Bottoms <span class="cat-count" id="count-bottoms">0</span>
+      </button>
+      <button class="category-btn" onclick="filterCategory('outerwear', this)">
+        Outerwear <span class="cat-count" id="count-outerwear">0</span>
+      </button>
+      <button class="category-btn" onclick="filterCategory('dresses', this)">
+        Dresses <span class="cat-count" id="count-dresses">0</span>
+      </button>
+      <button class="category-btn" onclick="filterCategory('shoes', this)">
+        Shoes <span class="cat-count" id="count-shoes">0</span>
+      </button>
+      <button class="category-btn" onclick="filterCategory('accessories', this)">
+        Accessories <span class="cat-count" id="count-accessories">0</span>
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Color</div>
+      <div class="color-filters" id="colorFilters"></div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Season</div>
+      <div class="season-btns">
+        <button class="season-btn active" onclick="filterSeason('all', this)">All</button>
+        <button class="season-btn" onclick="filterSeason('spring', this)">Spring</button>
+        <button class="season-btn" onclick="filterSeason('summer', this)">Summer</button>
+        <button class="season-btn" onclick="filterSeason('autumn', this)">Autumn</button>
+        <button class="season-btn" onclick="filterSeason('winter', this)">Winter</button>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Closet Stats</div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-num" id="statTotal">0</span>
+          <div class="stat-label">Total Pieces</div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num" id="statOutfits">0</span>
+          <div class="stat-label">Outfits</div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num" id="statSelected">0</span>
+          <div class="stat-label">Selected</div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num" id="statCategories">0</span>
+          <div class="stat-label">Categories</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── MAIN GRID ── -->
+  <main class="main">
+    <div class="main-toolbar">
+      <div class="toolbar-title">
+        My Closet
+        <span id="itemCountLabel">0 pieces</span>
+      </div>
+      <div class="toolbar-actions">
+        <button class="btn-ghost" onclick="clearSelection()">Clear selection</button>
+        <button class="btn-primary" onclick="openAddModal()">+ Add Piece</button>
+      </div>
+    </div>
+    <div class="closet-grid" id="closetGrid"></div>
+  </main>
+
+  <!-- ── RIGHT PANEL ── -->
+  <aside class="panel">
+    <div>
+      <div class="panel-section-title">Build an Outfit</div>
+      <div class="outfit-slots" id="outfitSlots">
+        <div class="outfit-slot" id="slot-top" data-slot="top" onclick="assignToSlot('top')">
+          👕<div class="slot-label">Top</div>
+          <div class="slot-remove" onclick="clearSlot('top', event)">×</div>
+        </div>
+        <div class="outfit-slot" id="slot-bottom" data-slot="bottom" onclick="assignToSlot('bottom')">
+          👖<div class="slot-label">Bottom</div>
+          <div class="slot-remove" onclick="clearSlot('bottom', event)">×</div>
+        </div>
+        <div class="outfit-slot" id="slot-outer" data-slot="outer" onclick="assignToSlot('outer')">
+          🧥<div class="slot-label">Outer</div>
+          <div class="slot-remove" onclick="clearSlot('outer', event)">×</div>
+        </div>
+        <div class="outfit-slot" id="slot-shoes" data-slot="shoes" onclick="assignToSlot('shoes')">
+          👟<div class="slot-label">Shoes</div>
+          <div class="slot-remove" onclick="clearSlot('shoes', event)">×</div>
+        </div>
+      </div>
+      <div class="outfit-name-row">
+        <input class="outfit-name-input" id="outfitNameInput" type="text" placeholder="Name this look…">
+        <button class="btn-primary" onclick="saveOutfit()">Save</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel-section-title">Saved Looks</div>
+      <div class="saved-outfits" id="savedOutfits">
+        <div style="font-size:0.65rem; color: var(--muted); font-style: italic; text-align: center; padding: 1rem 0;">
+          No saved looks yet.
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- ── ADD ITEM MODAL ── -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeAddModal()">×</button>
+    <div class="modal-title">Add a Piece</div>
+    
+    <div class="form-row">
+      <label class="form-label">Name</label>
+      <input class="form-input" id="itemName" type="text" placeholder="e.g. Vintage Levi's 501…">
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">Category</label>
+      <select class="form-select" id="itemCategory">
+        <option value="tops">Tops</option>
+        <option value="bottoms">Bottoms</option>
+        <option value="outerwear">Outerwear</option>
+        <option value="dresses">Dresses</option>
+        <option value="shoes">Shoes</option>
+        <option value="accessories">Accessories</option>
+      </select>
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">Icon</label>
+      <div class="emoji-picker" id="emojiPicker"></div>
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">Color</label>
+      <div class="color-options" id="modalColorPicker"></div>
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">Season</label>
+      <div class="tag-options" id="seasonPicker">
+        <button class="tag-option selected" style="color:#7ec8a0;background:rgba(126,200,160,0.1)" data-season="spring" onclick="selectSeason(this)">Spring</button>
+        <button class="tag-option" style="color:#f4c04a;background:rgba(244,192,74,0.1)" data-season="summer" onclick="selectSeason(this)">Summer</button>
+        <button class="tag-option" style="color:#d4834a;background:rgba(212,131,74,0.1)" data-season="autumn" onclick="selectSeason(this)">Autumn</button>
+        <button class="tag-option" style="color:#7ab8e0;background:rgba(122,184,224,0.1)" data-season="winter" onclick="selectSeason(this)">Winter</button>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label class="form-label">Tag</label>
+      <div class="tag-options" id="tagPicker">
+        <button class="tag-option selected" style="color:#7ec8a0;background:rgba(45,74,62,0.4);border-color:rgba(126,200,160,0.3)" data-tag="casual" onclick="selectTag(this)">Casual</button>
+        <button class="tag-option" style="color:#7ab8e0;background:rgba(30,58,95,0.4);border-color:rgba(122,184,224,0.3)" data-tag="work" onclick="selectTag(this)">Work</button>
+        <button class="tag-option" style="color:#e07a7a;background:rgba(92,31,31,0.4);border-color:rgba(224,122,122,0.3)" data-tag="going out" onclick="selectTag(this)">Going out</button>
+        <button class="tag-option" style="color:#d4b483;background:rgba(92,61,10,0.4);border-color:rgba(212,180,131,0.3)" data-tag="formal" onclick="selectTag(this)">Formal</button>
+        <button class="tag-option" style="color:#b07ae0;background:rgba(75,30,95,0.4);border-color:rgba(176,122,224,0.3)" data-tag="special" onclick="selectTag(this)">Special</button>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeAddModal()">Cancel</button>
+      <button class="btn-primary" onclick="addItem()">Add to Closet</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const EMOJIS = {
+  tops: ['👕','👔','🧥','🥋','🎽','👗','🧣','🥼'],
+  bottoms: ['👖','🩲','🩳','🧢'],
+  outerwear: ['🧥','🥼','🧣','🧤','☂️'],
+  dresses: ['👗','🩱','👘','🥻'],
+  shoes: ['👟','👠','👡','👢','🥿','🩴','🥾','👞'],
+  accessories: ['👜','💍','⌚','🕶️','🧢','🎒','👛','💄']
+};
+
+const COLORS = [
+  { name: 'Black', hex: '#1a1a1a' },
+  { name: 'White', hex: '#f5f0e8' },
+  { name: 'Navy', hex: '#1e3a5f' },
+  { name: 'Grey', hex: '#6b6560' },
+  { name: 'Beige', hex: '#c4a882' },
+  { name: 'Brown', hex: '#6b3c1f' },
+  { name: 'Camel', hex: '#c19a6b' },
+  { name: 'Rust', hex: '#8b4513' },
+  { name: 'Forest', hex: '#2d4a3e' },
+  { name: 'Sage', hex: '#7d9e87' },
+  { name: 'Blush', hex: '#d4a0a0' },
+  { name: 'Red', hex: '#8b1a1a' },
+  { name: 'Blue', hex: '#4a7ab5' },
+  { name: 'Yellow', hex: '#c9a227' },
+  { name: 'Lavender', hex: '#8e7fa8' },
+  { name: 'Pink', hex: '#c97a8a' },
+];
+
+const TAG_STYLES = {
+  casual: { color: '#7ec8a0', bg: 'rgba(45,74,62,0.4)' },
+  work: { color: '#7ab8e0', bg: 'rgba(30,58,95,0.4)' },
+  'going out': { color: '#e07a7a', bg: 'rgba(92,31,31,0.4)' },
+  formal: { color: '#d4b483', bg: 'rgba(92,61,10,0.4)' },
+  special: { color: '#b07ae0', bg: 'rgba(75,30,95,0.4)' },
+};
+
+let closet = [];
+let outfits = [];
+let selectedItems = new Set();
+let currentFilter = 'all';
+let currentSeason = 'all';
+let selectedColorFilters = new Set();
+let outfitSlots = { top: null, bottom: null, outer: null, shoes: null };
+let selectedEmoji = '';
+let selectedColor = COLORS[0];
+let selectedSeasonAdd = 'spring';
+let selectedTag = 'casual';
+
+// ── INIT ──
+const defaultItems = [
+  { id: 1, name: 'White Oxford Shirt', category: 'tops', emoji: '👔', color: COLORS[1], season: 'spring', tag: 'work' },
+  { id: 2, name: 'Dark Wash Jeans', category: 'bottoms', emoji: '👖', color: COLORS[0], season: 'autumn', tag: 'casual' },
+  { id: 3, name: 'Camel Wool Coat', category: 'outerwear', emoji: '🧥', color: COLORS[6], season: 'winter', tag: 'formal' },
+  { id: 4, name: 'Linen Midi Dress', category: 'dresses', emoji: '👗', color: COLORS[4], season: 'summer', tag: 'going out' },
+  { id: 5, name: 'White Leather Sneakers', category: 'shoes', emoji: '👟', color: COLORS[1], season: 'spring', tag: 'casual' },
+  { id: 6, name: 'Tortoise Sunglasses', category: 'accessories', emoji: '🕶️', color: COLORS[7], season: 'summer', tag: 'casual' },
+  { id: 7, name: 'Forest Green Sweater', category: 'tops', emoji: '🧥', color: COLORS[9], season: 'autumn', tag: 'casual' },
+  { id: 8, name: 'Tailored Trousers', category: 'bottoms', emoji: '👖', color: COLORS[3], season: 'autumn', tag: 'work' },
+  { id: 9, name: 'Block Heel Mules', category: 'shoes', emoji: '👡', color: COLORS[4], season: 'spring', tag: 'going out' },
+  { id: 10, name: 'Silk Slip Dress', category: 'dresses', emoji: '👗', color: COLORS[10], season: 'summer', tag: 'special' },
+  { id: 11, name: 'Leather Chelsea Boots', category: 'shoes', emoji: '👢', color: COLORS[5], season: 'winter', tag: 'casual' },
+  { id: 12, name: 'Canvas Tote Bag', category: 'accessories', emoji: '🎒', color: COLORS[4], season: 'spring', tag: 'casual' },
+];
+
+closet = defaultItems;
+
+function init() {
+  buildColorFilters();
+  buildModalColorPicker();
+  renderGrid();
+  updateStats();
+}
+
+// ── COLOR FILTERS ──
+function buildColorFilters() {
+  const cf = document.getElementById('colorFilters');
+  cf.innerHTML = COLORS.map((c, i) => `
+    <div class="color-dot" title="${c.name}" style="background:${c.hex}" onclick="toggleColorFilter('${c.name}', this)"></div>
+  `).join('');
+}
+
+function buildModalColorPicker() {
+  const cp = document.getElementById('modalColorPicker');
+  cp.innerHTML = COLORS.map((c, i) => `
+    <div class="color-option ${i===0?'selected':''}" title="${c.name}" style="background:${c.hex}" 
+         onclick="selectModalColor(${i}, this)"></div>
+  `).join('');
+}
+
+function toggleColorFilter(name, el) {
+  if (selectedColorFilters.has(name)) {
+    selectedColorFilters.delete(name);
+    el.classList.remove('selected');
+  } else {
+    selectedColorFilters.add(name);
+    el.classList.add('selected');
+  }
+  renderGrid();
+}
+
+// ── FILTER ──
+function filterCategory(cat, btn) {
+  currentFilter = cat;
+  document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderGrid();
+}
+
+function filterSeason(s, btn) {
+  currentSeason = s;
+  document.querySelectorAll('.season-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderGrid();
+}
+
+function getFiltered() {
+  return closet.filter(item => {
+    const catOk = currentFilter === 'all' || item.category === currentFilter;
+    const seasonOk = currentSeason === 'all' || item.season === currentSeason;
+    const colorOk = selectedColorFilters.size === 0 || selectedColorFilters.has(item.color.name);
+    return catOk && seasonOk && colorOk;
+  });
+}
+
+// ── RENDER ──
+function renderGrid() {
+  const grid = document.getElementById('closetGrid');
+  const filtered = getFiltered();
+
+  let html = filtered.map(item => {
+    const isSelected = selectedItems.has(item.id);
+    const tagStyle = TAG_STYLES[item.tag] || TAG_STYLES.casual;
+    return `
+      <div class="item-card ${isSelected ? 'selected' : ''}" onclick="toggleSelect(${item.id})">
+        <div class="item-visual" style="background: linear-gradient(160deg, ${item.color.hex}18 0%, transparent 80%)">
+          ${item.emoji}
+        </div>
+        <div class="item-info">
+          <div class="item-name" title="${item.name}">${item.name}</div>
+          <div class="item-meta">
+            <div style="display:flex;align-items:center;gap:0.3rem">
+              <div class="item-color-swatch" style="background:${item.color.hex}"></div>
+              <span class="item-worn">${item.color.name}</span>
+            </div>
+            <span class="item-tag" style="color:${tagStyle.color};background:${tagStyle.bg}">${item.tag}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  html += `
+    <div class="add-card" onclick="openAddModal()">
+      <div class="add-card-icon">＋</div>
+      <div class="add-card-text">Add piece</div>
+    </div>
+  `;
+
+  grid.innerHTML = html;
+  document.getElementById('itemCountLabel').textContent = `${filtered.length} piece${filtered.length !== 1 ? 's' : ''}`;
+  updateCounts();
+  updateStats();
+}
+
+function updateCounts() {
+  const cats = ['tops','bottoms','outerwear','dresses','shoes','accessories'];
+  document.getElementById('count-all').textContent = closet.length;
+  cats.forEach(cat => {
+    const el = document.getElementById('count-' + cat);
+    if (el) el.textContent = closet.filter(i => i.category === cat).length;
+  });
+}
+
+function updateStats() {
+  document.getElementById('statTotal').textContent = closet.length;
+  document.getElementById('statOutfits').textContent = outfits.length;
+  document.getElementById('statSelected').textContent = selectedItems.size;
+  const usedCats = new Set(closet.map(i => i.category));
+  document.getElementById('statCategories').textContent = usedCats.size;
+}
+
+// ── SELECTION ──
+function toggleSelect(id) {
+  if (selectedItems.has(id)) {
+    selectedItems.delete(id);
+  } else {
+    selectedItems.add(id);
+  }
+  renderGrid();
+}
+
+function clearSelection() {
+  selectedItems.clear();
+  renderGrid();
+}
+
+// ── OUTFIT BUILDER ──
+function assignToSlot(slotKey) {
+  if (selectedItems.size === 0) {
+    showToast('Select a piece from your closet first');
+    return;
+  }
+  const id = [...selectedItems][selectedItems.size - 1];
+  const item = closet.find(i => i.id === id);
+  if (!item) return;
+
+  outfitSlots[slotKey] = item;
+  const slot = document.getElementById('slot-' + slotKey);
+  slot.innerHTML = `
+    <div style="font-size:2rem">${item.emoji}</div>
+    <div class="slot-label">${item.name.substring(0,12)}${item.name.length>12?'…':''}</div>
+    <div class="slot-remove" onclick="clearSlot('${slotKey}', event)">×</div>
+  `;
+  slot.classList.add('filled');
+  showToast(`Added to ${slotKey} slot`);
+}
+
+function clearSlot(slotKey, e) {
+  e.stopPropagation();
+  outfitSlots[slotKey] = null;
+  const defaults = { top: '👕', bottom: '👖', outer: '🧥', shoes: '👟' };
+  const labels = { top: 'Top', bottom: 'Bottom', outer: 'Outer', shoes: 'Shoes' };
+  const slot = document.getElementById('slot-' + slotKey);
+  slot.innerHTML = `
+    ${defaults[slotKey]}<div class="slot-label">${labels[slotKey]}</div>
+    <div class="slot-remove" onclick="clearSlot('${slotKey}', event)">×</div>
+  `;
+  slot.classList.remove('filled');
+}
+
+function saveOutfit() {
+  const name = document.getElementById('outfitNameInput').value.trim() || 'Untitled Look';
+  const pieces = Object.values(outfitSlots).filter(Boolean);
+  if (pieces.length === 0) {
+    showToast('Add at least one piece to the outfit');
+    return;
+  }
+
+  const outfit = { id: Date.now(), name, slots: { ...outfitSlots }, pieces };
+  outfits.push(outfit);
+  renderSavedOutfits();
+  document.getElementById('outfitNameInput').value = '';
+  showToast(`"${name}" saved!`);
+  updateStats();
+}
+
+function renderSavedOutfits() {
+  const container = document.getElementById('savedOutfits');
+  if (outfits.length === 0) {
+    container.innerHTML = `<div style="font-size:0.65rem;color:var(--muted);font-style:italic;text-align:center;padding:1rem 0">No saved looks yet.</div>`;
+    return;
+  }
+  container.innerHTML = outfits.slice().reverse().map(o => {
+    const emojis = Object.values(o.slots).filter(Boolean).map(i => i.emoji).join('');
+    return `
+      <div class="outfit-pill">
+        <div class="outfit-pill-emojis">${emojis}</div>
+        <div class="outfit-pill-info">
+          <span class="outfit-pill-name">${o.name}</span>
+          <div class="outfit-pill-meta">${o.pieces.length} pieces</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ── ADD ITEM MODAL ──
+let currentCategoryEmojis = EMOJIS.tops;
+selectedEmoji = EMOJIS.tops[0];
+
+function buildEmojiPicker(category) {
+  const emojis = EMOJIS[category] || EMOJIS.tops;
+  selectedEmoji = emojis[0];
+  const ep = document.getElementById('emojiPicker');
+  ep.innerHTML = emojis.map((e, i) => `
+    <div class="emoji-option ${i===0?'selected':''}" onclick="selectEmoji('${e}', this)">${e}</div>
+  `).join('');
+}
+
+document.getElementById('itemCategory').addEventListener('change', function() {
+  buildEmojiPicker(this.value);
+});
+
+function selectEmoji(emoji, el) {
+  selectedEmoji = emoji;
+  document.querySelectorAll('.emoji-option').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function selectModalColor(index, el) {
+  selectedColor = COLORS[index];
+  document.querySelectorAll('.color-option').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function selectSeason(btn) {
+  selectedSeasonAdd = btn.dataset.season;
+  document.querySelectorAll('#seasonPicker .tag-option').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function selectTag(btn) {
+  selectedTag = btn.dataset.tag;
+  document.querySelectorAll('#tagPicker .tag-option').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function openAddModal() {
+  buildEmojiPicker('tops');
+  document.getElementById('itemName').value = '';
+  document.getElementById('itemCategory').value = 'tops';
+  document.getElementById('addModal').classList.add('open');
+}
+
+function closeAddModal() {
+  document.getElementById('addModal').classList.remove('open');
+}
+
+document.getElementById('addModal').addEventListener('click', function(e) {
+  if (e.target === this) closeAddModal();
+});
+
+function addItem() {
+  const name = document.getElementById('itemName').value.trim();
+  if (!name) {
+    document.getElementById('itemName').focus();
+    showToast('Give your piece a name');
+    return;
+  }
+  const category = document.getElementById('itemCategory').value;
+  const item = {
+    id: Date.now(),
+    name,
+    category,
+    emoji: selectedEmoji,
+    color: selectedColor,
+    season: selectedSeasonAdd,
+    tag: selectedTag,
+  };
+  closet.push(item);
+  closeAddModal();
+  renderGrid();
+  showToast(`"${name}" added to your closet`);
+}
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── START ──
+init();
+</script>
+</body>
+</html>
